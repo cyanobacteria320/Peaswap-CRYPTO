@@ -1,0 +1,1045 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Peashooter Coin ($PEA) - Crazy Dave's PeaSwap</title>
+    <!-- Tailwind CSS para diseño moderno -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Lucide Icons para iconos limpios -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Fredoka+One&family=Quicksand:wght@400;600;700&display=swap');
+        
+        body {
+            font-family: 'Quicksand', sans-serif;
+            background-color: #111827;
+            overflow-x: hidden;
+        }
+        
+        .font-gaming {
+            font-family: 'Fredoka One', cursive;
+        }
+
+        /* Animación para el disparo del guisante */
+        @keyframes shoot {
+            0% {
+                transform: translateX(0) scale(1);
+                opacity: 1;
+            }
+            80% {
+                transform: translateX(200px) scale(0.8);
+                opacity: 0.9;
+            }
+            100% {
+                transform: translateX(250px) scale(0);
+                opacity: 0;
+            }
+        }
+
+        .pea-bullet {
+            position: absolute;
+            background-color: #22c55e;
+            border: 2px solid #15803d;
+            border-radius: 50%;
+            box-shadow: 0 0 10px #4ade80;
+            z-index: 40;
+            pointer-events: none;
+            animation: shoot 0.5s cubic-bezier(0.25, 1, 0.5, 1) forwards;
+        }
+
+        /* Texto flotante de ganancias */
+        @keyframes floatUp {
+            0% {
+                transform: translateY(0) scale(0.8);
+                opacity: 0;
+            }
+            20% {
+                opacity: 1;
+                transform: translateY(-20px) scale(1.1);
+            }
+            100% {
+                transform: translateY(-60px) scale(0.9);
+                opacity: 0;
+            }
+        }
+
+        .floating-profit {
+            position: absolute;
+            pointer-events: none;
+            animation: floatUp 1.2s ease-out forwards;
+            font-family: 'Fredoka One', cursive;
+            text-shadow: 0 2px 10px rgba(0,0,0,0.5);
+            z-index: 100;
+        }
+
+        /* Estilo de la gráfica parodia */
+        .grid-line {
+            stroke: #374151;
+            stroke-dasharray: 4;
+        }
+
+        /* Efecto de parpadeo para los estados de mercado */
+        @keyframes pulse-fast {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.4; }
+        }
+        .animate-pulse-fast {
+            animation: pulse-fast 0.8s infinite;
+        }
+
+        /* Confeti para la pantalla de victoria */
+        @keyframes fall {
+            0% {
+                transform: translateY(-10px) rotate(0deg);
+                opacity: 1;
+            }
+            100% {
+                transform: translateY(105vh) rotate(360deg);
+                opacity: 0;
+            }
+        }
+        .confetti {
+            position: absolute;
+            pointer-events: none;
+            animation: fall linear forwards;
+        }
+    </style>
+</head>
+<body class="text-gray-100 min-h-screen flex flex-col justify-between">
+
+    <!-- Pantalla de Victoria Cósmica (Oculta por defecto) -->
+    <div id="victory-screen" class="fixed inset-0 bg-black/95 z-50 flex flex-col items-center justify-center p-6 text-center hidden overflow-hidden">
+        <div class="absolute inset-0 pointer-events-none" id="victory-confetti-container"></div>
+        
+        <div class="z-10 max-w-lg bg-gray-900 border-4 border-yellow-400 p-8 rounded-3xl shadow-2xl relative">
+            <div class="w-24 h-24 bg-yellow-500 rounded-full flex items-center justify-center text-5xl mx-auto mb-6 border-4 border-yellow-300 animate-bounce">
+                🌮
+            </div>
+            <h2 class="text-4xl font-gaming text-yellow-400 mb-4 tracking-wide">¡VICTORIA CÓSMICA!</h2>
+            <p class="text-gray-300 mb-6 font-semibold">
+                ¡Has comprado el legendario <span class="text-yellow-300">Taco Cósmico Infinito</span>! Crazy Dave está tan emocionado que ha declarado la paz mundial en el patio.
+            </p>
+            
+            <div class="bg-gray-950 p-4 rounded-2xl border border-yellow-600/30 mb-6 text-left">
+                <p class="text-xs text-yellow-500 font-bold mb-1">CRAZY DAVE DICE:</p>
+                <p class="text-sm italic text-gray-200">"¡¡GWABBALAHHH BWAHHH!! ¡Este es el taco más delicioso de todo el multiverso! ¡Los zombis ahora solo quieren bailar y comer lechuga! ¡Eres el héroe del vecindario!"</p>
+            </div>
+
+            <button onclick="closeVictory()" class="bg-yellow-500 hover:bg-yellow-400 text-gray-950 font-gaming px-8 py-3 rounded-2xl shadow-lg transition transform hover:scale-105 active:scale-95">
+                SEGUIR JUGANDO
+            </button>
+        </div>
+    </div>
+
+    <!-- Header / Barra de Navegación -->
+    <header class="bg-gray-900 border-b border-green-900/50 px-6 py-4 sticky top-0 z-40">
+        <div class="max-w-6xl mx-auto flex flex-col sm:flex-row justify-between items-center gap-4">
+            <div class="flex items-center gap-3">
+                <div class="w-12 h-12 bg-green-500 rounded-full border-4 border-green-300 flex items-center justify-center overflow-hidden shadow-lg shadow-green-500/20">
+                    <!-- Representación SVG del Lanzaguisantes -->
+                    <svg viewBox="0 0 100 100" class="w-full h-full p-1">
+                        <path d="M 30 80 Q 50 70 70 80 Q 50 90 30 80" fill="#15803d" />
+                        <path d="M 15 75 Q 50 60 85 75 Q 50 95 15 75" fill="#166534" />
+                        <rect x="46" y="55" width="8" height="25" fill="#15803d" rx="4"/>
+                        <circle cx="50" cy="40" r="25" fill="#22c55e" stroke="#166534" stroke-width="3" />
+                        <ellipse cx="43" cy="35" rx="6" ry="9" fill="white" />
+                        <ellipse cx="43" cy="35" rx="3" ry="5" fill="black" />
+                        <circle cx="41" cy="32" r="1.5" fill="white" />
+                        
+                        <ellipse cx="57" cy="35" rx="6" ry="9" fill="white" />
+                        <ellipse cx="57" cy="35" rx="3" ry="5" fill="black" />
+                        <circle cx="55" cy="32" r="1.5" fill="white" />
+                        <path d="M 65 35 Q 85 30 88 43 Q 85 55 65 48 Z" fill="#22c55e" stroke="#166534" stroke-width="3" />
+                        <ellipse cx="80" cy="42" rx="4" ry="7" fill="#14532d" />
+                        <path d="M 30 30 Q 15 20 20 40 Q 30 35 30 30" fill="#15803d" />
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="text-2xl font-gaming text-green-400 tracking-wide">Peashooter Coin</h1>
+                    <p class="text-xs text-gray-400">Crazy Dave's Official Meme Token</p>
+                </div>
+            </div>
+
+            <!-- Precios de Referencia (Dinámicos) -->
+            <div class="flex flex-wrap items-center justify-center gap-4 sm:gap-6 bg-gray-800/80 px-4 py-2 rounded-xl border border-gray-700">
+                <div class="text-center">
+                    <span class="text-[10px] text-gray-400 uppercase tracking-wider block font-semibold">Símbolo</span>
+                    <span class="text-green-400 font-bold">$PEA</span>
+                </div>
+                <div class="h-8 w-px bg-gray-700 hidden sm:block"></div>
+                <div class="text-center">
+                    <span class="text-[10px] text-gray-400 uppercase tracking-wider block font-semibold">Valor Unitario</span>
+                    <span id="header-price" class="text-yellow-400 font-bold">$0.00 MXN</span>
+                </div>
+                <div class="h-8 w-px bg-gray-700 hidden sm:block"></div>
+                <div class="text-center">
+                    <span class="text-[10px] text-gray-400 uppercase tracking-wider block font-semibold">Mercado</span>
+                    <span id="market-status-badge" class="text-green-400 font-bold uppercase text-xs animate-pulse-fast">¡BOMBEO!</span>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Container -->
+    <main class="max-w-6xl mx-auto p-4 sm:p-6 grid grid-cols-1 lg:grid-cols-12 gap-6 w-full flex-grow">
+        
+        <!-- Sección Izquierda: Minero Interactivo / Grifo de PEA -->
+        <section class="lg:col-span-5 flex flex-col gap-6">
+            
+            <!-- El Gran Botón Minador -->
+            <div class="bg-gray-950 border-2 border-green-800/40 rounded-3xl p-6 flex flex-col items-center justify-between relative overflow-hidden shadow-2xl shadow-green-950/20 min-h-[420px]">
+                <!-- Fondo decorativo tipo jardín nocturno -->
+                <div class="absolute inset-0 bg-gradient-to-b from-green-950/10 to-gray-950/90 pointer-events-none"></div>
+                
+                <!-- Encabezado del minero -->
+                <div class="text-center z-10 w-full">
+                    <h2 class="text-lg font-gaming text-gray-300">¡MINA PEASHOOTER COINS!</h2>
+                    <p class="text-xs text-green-500/80 mt-1 font-mono">Haz clic en el Lanzaguisantes para disparar monedas volátiles</p>
+                </div>
+
+                <!-- Contenedor del Lanzaguisantes interactivo -->
+                <div class="relative w-40 h-40 flex items-center justify-center z-10 my-2">
+                    <!-- Puntos de spawn para guisantes -->
+                    <div id="pea-spawn" class="absolute right-10 top-16"></div>
+                    
+                    <!-- Botón interactivo (Lanzaguisantes gigante) -->
+                    <button id="mine-btn" class="w-36 h-36 transform active:scale-95 hover:scale-105 transition duration-150 ease-out focus:outline-none select-none">
+                        <svg viewBox="0 0 100 100" class="w-full h-full drop-shadow-[0_10px_20px_rgba(34,197,94,0.4)]">
+                            <!-- Hojas inferiores -->
+                            <path d="M 30 80 Q 50 70 70 80 Q 50 90 30 80" fill="#15803d" />
+                            <path d="M 15 75 Q 50 60 85 75 Q 50 95 15 75" fill="#166534" />
+                            <!-- Tallo -->
+                            <rect x="46" y="55" width="8" height="25" fill="#15803d" rx="4"/>
+                            <!-- Cabeza -->
+                            <circle cx="50" cy="40" r="25" fill="#22c55e" stroke="#166534" stroke-width="3" />
+                            <!-- Ojos gigantes -->
+                            <ellipse cx="43" cy="35" rx="6" ry="9" fill="white" />
+                            <ellipse cx="43" cy="35" rx="3" ry="5" fill="black" />
+                            <circle cx="41" cy="32" r="1.5" fill="white" />
+                            
+                            <ellipse cx="57" cy="35" rx="6" ry="9" fill="white" />
+                            <ellipse cx="57" cy="35" rx="3" ry="5" fill="black" />
+                            <circle cx="55" cy="32" r="1.5" fill="white" />
+                            <!-- Boca de cañón -->
+                            <path id="mouth-path" d="M 65 35 Q 85 30 88 43 Q 85 55 65 48 Z" fill="#22c55e" stroke="#166534" stroke-width="3" />
+                            <ellipse cx="80" cy="42" rx="4" ry="7" fill="#14532d" />
+                            <!-- Hoja de la nuca -->
+                            <path d="M 30 30 Q 15 20 20 40 Q 30 35 30 30" fill="#15803d" />
+                        </svg>
+                    </button>
+                </div>
+
+                <!-- Contenedor de balances y acción de vender -->
+                <div class="w-full z-10 flex flex-col gap-3">
+                    
+                    <!-- Marcador de PEA actuales -->
+                    <div class="text-center bg-gray-900/95 p-3 rounded-2xl border border-green-900/30">
+                        <span class="text-[10px] text-gray-400 font-bold block uppercase tracking-wider">Tu Cartera</span>
+                        <div class="flex items-center justify-center gap-1 mt-0.5">
+                            <span id="pea-balance" class="text-2xl font-gaming text-green-400">0.00</span>
+                            <span class="text-green-500 font-bold text-sm">$PEA</span>
+                        </div>
+                        <div class="text-[10px] text-gray-500 font-mono">
+                            Valor Estimado: <span id="estimated-fiat" class="text-yellow-400 font-bold">$0.00 MXN</span>
+                        </div>
+                    </div>
+
+                    <!-- BOTÓN DE VENDER TODO EL $PEA -->
+                    <div class="relative w-full" id="sell-container">
+                        <button id="sell-btn" class="w-full bg-gradient-to-r from-red-600 to-amber-600 hover:from-red-500 hover:to-amber-500 text-white font-gaming py-3 px-4 rounded-2xl border-b-4 border-red-800 shadow-lg transform active:translate-y-1 active:border-b-0 transition-all duration-100 flex items-center justify-center gap-2 text-sm select-none">
+                            <i data-lucide="trending-down" class="w-4 h-4"></i> VENDER TODO EL $PEA
+                        </button>
+                    </div>
+
+                </div>
+
+            </div>
+
+            <!-- Bóveda de Dave el Loco (Pesos simulados obtenidos de las ventas) -->
+            <div class="bg-gradient-to-br from-yellow-950/20 to-gray-900 border border-yellow-800/30 rounded-3xl p-6 shadow-xl">
+                <h3 class="text-sm font-gaming text-yellow-400 mb-3 flex items-center gap-2">
+                    <i data-lucide="wallet" class="w-4 h-4"></i> CAJA FUERTE DE DAVE (FIAT SIMULADO)
+                </h3>
+                <div class="bg-gray-950 p-4 rounded-2xl border border-gray-800 text-center">
+                    <span class="text-[10px] text-gray-400 block mb-1 uppercase font-bold tracking-wider">Tus Pesos Mexicanos de Juguete</span>
+                    <span id="fiat-vault" class="text-3xl font-gaming text-yellow-400 block tracking-wide">$0.00</span>
+                    <span class="text-[9px] text-gray-500 block mt-1">¡Vende tus $PEA cuando el mercado esté alto para llenar la caja fuerte!</span>
+                </div>
+            </div>
+
+            <!-- Estadísticas en Tiempo Real -->
+            <div class="bg-gray-900/50 border border-gray-800 rounded-3xl p-6">
+                <h3 class="text-sm font-gaming text-green-400 mb-4 flex items-center gap-2">
+                    <i data-lucide="bar-chart-2" class="w-4 h-4"></i> DATOS EN CADENA (ON-CHAIN)
+                </h3>
+                <div class="grid grid-cols-2 gap-4 text-xs">
+                    <div class="bg-gray-950 p-3 rounded-xl border border-gray-800">
+                        <span class="text-gray-500 block mb-1">Monedas en Circulación</span>
+                        <span id="stat-supply" class="font-mono text-gray-200 font-bold">1,000,000 $PEA</span>
+                    </div>
+                    <div class="bg-gray-950 p-3 rounded-xl border border-gray-800">
+                        <span class="text-gray-500 block mb-1">Tendencia de Mercado</span>
+                        <span id="stat-trend" class="font-mono text-green-400 font-bold uppercase animate-pulse">SÚPER PUMP</span>
+                    </div>
+                    <div class="bg-gray-950 p-3 rounded-xl border border-gray-800 col-span-2">
+                        <span class="text-gray-500 block mb-1">Actividad del Patio</span>
+                        <span id="stat-tx" class="font-mono text-green-400/80 truncate block">Zombis asustados vendiendo en pánico</span>
+                    </div>
+                </div>
+            </div>
+
+        </section>
+
+        <!-- Sección Derecha: Gráfico Inútil de Precio & Tienda de Mejoras -->
+        <section class="lg:col-span-7 flex flex-col gap-6">
+
+            <!-- Gráfico Parodia del Valor de PEA (Super Volátil) -->
+            <div class="bg-gray-900/80 border border-gray-800 rounded-3xl p-6">
+                <div class="flex justify-between items-center mb-4">
+                    <div>
+                        <h3 class="text-sm font-gaming text-gray-200">Gráfico de Precio PEA/MXN (Ciclo de 12 segundos)</h3>
+                        <p id="chart-status-text" class="text-xs text-green-500 flex items-center gap-1 mt-0.5 font-bold">
+                            <i data-lucide="trending-up" class="w-3.5 h-3.5"></i> +999,999% de subida locura
+                        </p>
+                    </div>
+                    <div id="chart-tag" class="bg-green-950/40 text-green-400 border border-green-900/50 text-[10px] px-2 py-1 rounded font-mono font-bold uppercase animate-pulse-fast">
+                        ¡COMPRA YA!
+                    </div>
+                </div>
+
+                <!-- Gráfica SVG Dinámica -->
+                <div class="relative w-full h-44 bg-gray-950 rounded-2xl border border-gray-800 overflow-hidden">
+                    <svg class="w-full h-full" viewBox="0 0 500 150" preserveAspectRatio="none" id="price-svg">
+                        <line x1="0" y1="30" x2="500" y2="30" class="grid-line" />
+                        <line x1="0" y1="75" x2="500" y2="75" class="grid-line" />
+                        <line x1="0" y1="120" x2="500" y2="120" class="grid-line" />
+                        
+                        <path id="chart-path" d="M 0,140 L 500,140" fill="none" stroke="#22c55e" stroke-width="4" stroke-linecap="round" />
+                        <path id="chart-fill" d="M 0,140 L 500,140 L 500,150 L 0,150 Z" fill="rgba(34, 197, 150, 0.08)" />
+                        
+                        <circle id="chart-indicator" cx="500" cy="140" r="5" fill="#22c55e" class="transition-all duration-100" />
+                    </svg>
+                    <div id="y-label-high" class="absolute top-2 left-2 text-[10px] font-mono text-gray-500 font-bold">$15,000,000.00 MXN</div>
+                    <div class="absolute top-1/2 -translate-y-1/2 left-2 text-[10px] font-mono text-gray-600">$1,000.00 MXN</div>
+                    <div id="y-label-low" class="absolute bottom-2 left-2 text-[10px] font-mono text-red-500 font-bold">$0.000000000001 MXN</div>
+                </div>
+            </div>
+
+            <!-- Tienda de Mejoras de Dave el Loco -->
+            <div class="bg-gray-900 border border-green-900/30 rounded-3xl p-6 relative">
+                <div class="absolute top-4 right-4 bg-yellow-500/10 text-yellow-500 border border-yellow-500/20 text-xs px-2 py-1 rounded-lg flex items-center gap-1 font-semibold">
+                    <i data-lucide="shopping-cart" class="w-3.5 h-3.5"></i> Bazar de Dave
+                </div>
+
+                <h3 class="text-base font-gaming text-green-400 mb-2">Crazy Dave's PeaSwap Upgrades</h3>
+                <p class="text-xs text-gray-400 mb-6">Usa tus $PEA o tus pesos simulados de la caja fuerte para potenciar tu jardín tecnológico.</p>
+
+                <!-- Pestañas de la Tienda -->
+                <div class="flex gap-2 mb-6">
+                    <button id="tab-pea" class="flex-1 bg-green-950 border border-green-600/40 text-green-400 py-2 px-3 rounded-xl font-gaming text-xs hover:bg-green-900/50 transition">
+                        Comprar con $PEA
+                    </button>
+                    <button id="tab-fiat" class="flex-1 bg-gray-950 border border-gray-800 text-gray-400 py-2 px-3 rounded-xl font-gaming text-xs hover:bg-yellow-950/20 hover:text-yellow-400 hover:border-yellow-600/30 transition">
+                        Comprar con MXN 💰
+                    </button>
+                </div>
+
+                <!-- MEJORAS CON PEA -->
+                <div id="upgrades-pea-container" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    
+                    <!-- Item 1: Abono Orgánico -->
+                    <div class="bg-gray-950 p-4 rounded-2xl border border-gray-800 hover:border-green-800/40 transition duration-150 flex flex-col justify-between">
+                        <div>
+                            <div class="flex justify-between items-start mb-2">
+                                <span class="text-sm font-bold text-gray-200">Abono Premium</span>
+                                <span class="bg-green-950/60 text-green-400 text-[10px] px-2 py-0.5 rounded-full font-mono font-semibold">+1 por clic</span>
+                            </div>
+                            <p class="text-xs text-gray-500 mb-4">Mejora la tierra del patio. Tu Lanzaguisantes produce más por cada clic.</p>
+                        </div>
+                        <div class="flex justify-between items-center mt-2">
+                            <span class="text-[11px] text-gray-400">Nivel: <span id="lvl-abono" class="font-bold text-green-400">0</span></span>
+                            <button onclick="buyUpgrade('abono')" id="btn-abono" class="bg-green-600 hover:bg-green-500 active:scale-95 text-white text-xs font-bold px-3 py-1.5 rounded-lg transition">
+                                Costo: <span id="cost-abono">15</span> $PEA
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Item 2: Nutrientes Locos -->
+                    <div class="bg-gray-950 p-4 rounded-2xl border border-gray-800 hover:border-green-800/40 transition duration-150 flex flex-col justify-between">
+                        <div>
+                            <div class="flex justify-between items-start mb-2">
+                                <span class="text-sm font-bold text-gray-200">Nutrientes de Dave</span>
+                                <span class="bg-green-950/60 text-green-400 text-[10px] px-2 py-0.5 rounded-full font-mono font-semibold">+1 PEA/seg</span>
+                            </div>
+                            <p class="text-xs text-gray-500 mb-4">¡Un chute de energía! Dispara guisantes automáticamente de forma pasiva.</p>
+                        </div>
+                        <div class="flex justify-between items-center mt-2">
+                            <span class="text-[11px] text-gray-400">Nivel: <span id="lvl-nutriente" class="font-bold text-green-400">0</span></span>
+                            <button onclick="buyUpgrade('nutriente')" id="btn-nutriente" class="bg-green-600 hover:bg-green-500 active:scale-95 text-white text-xs font-bold px-3 py-1.5 rounded-lg transition">
+                                Costo: <span id="cost-nutriente">100</span> $PEA
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Item 3: Guisante Repetidor -->
+                    <div class="bg-gray-950 p-4 rounded-2xl border border-gray-800 hover:border-green-800/40 transition duration-150 flex flex-col justify-between">
+                        <div>
+                            <div class="flex justify-between items-start mb-2">
+                                <span class="text-sm font-bold text-gray-200">Repetidora NFT</span>
+                                <span class="bg-green-950/60 text-green-400 text-[10px] px-2 py-0.5 rounded-full font-mono font-semibold">+8 PEA/seg</span>
+                            </div>
+                            <p class="text-xs text-gray-500 mb-4">Un guisante doble digitalizado para mayor velocidad de minado de bloques.</p>
+                        </div>
+                        <div class="flex justify-between items-center mt-2">
+                            <span class="text-[11px] text-gray-400">Nivel: <span id="lvl-repetidora" class="font-bold text-green-400">0</span></span>
+                            <button onclick="buyUpgrade('repetidora')" id="btn-repetidora" class="bg-green-600 hover:bg-green-500 active:scale-95 text-white text-xs font-bold px-3 py-1.5 rounded-lg transition">
+                                Costo: <span id="cost-repetidora">500</span> $PEA
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Item 4: Torreta de Obsidiana -->
+                    <div class="bg-gray-950 p-4 rounded-2xl border border-gray-800 hover:border-green-800/40 transition duration-150 flex flex-col justify-between">
+                        <div>
+                            <div class="flex justify-between items-start mb-2">
+                                <span class="text-sm font-bold text-purple-400">Torreta de Obsidiana</span>
+                                <span class="bg-purple-950/60 text-purple-400 text-[10px] px-2 py-0.5 rounded-full font-mono font-semibold">+50 PEA/seg</span>
+                            </div>
+                            <p class="text-xs text-gray-500 mb-4">La legendaria fusión táctica del mod. Genera cantidades absurdas de PEA.</p>
+                        </div>
+                        <div class="flex justify-between items-center mt-2">
+                            <span class="text-[11px] text-gray-400">Nivel: <span id="lvl-obsidiana" class="font-bold text-purple-400">0</span></span>
+                            <button onclick="buyUpgrade('obsidiana')" id="btn-obsidiana" class="bg-purple-600 hover:bg-purple-500 active:scale-95 text-white text-xs font-bold px-3 py-1.5 rounded-lg transition">
+                                Costo: <span id="cost-obsidiana">3000</span> $PEA
+                            </button>
+                        </div>
+                    </div>
+
+                </div>
+
+                <!-- MEJORAS CON FIAT -->
+                <div id="upgrades-fiat-container" class="grid grid-cols-1 md:grid-cols-2 gap-4 hidden">
+                    
+                    <!-- Item Fiat 1: Fertilizante Dorado -->
+                    <div class="bg-gray-950 p-4 rounded-2xl border border-gray-800 hover:border-yellow-800/40 transition duration-150 flex flex-col justify-between">
+                        <div>
+                            <div class="flex justify-between items-start mb-2">
+                                <span class="text-sm font-bold text-yellow-400">Fertilizante Dorado</span>
+                                <span class="bg-yellow-950/60 text-yellow-400 text-[10px] px-2 py-0.5 rounded-full font-mono font-semibold">+10 por clic</span>
+                            </div>
+                            <p class="text-xs text-gray-500 mb-4">Abona las raíces con oro líquido de mentira. ¡Aumenta brutalmente tus clics manuales!</p>
+                        </div>
+                        <div class="flex justify-between items-center mt-2">
+                            <span class="text-[11px] text-gray-400">Poseído: <span id="lvl-fiat1" class="font-bold text-yellow-400">0</span></span>
+                            <button onclick="buyFiatUpgrade('fiat1')" id="btn-fiat1" class="bg-yellow-600 hover:bg-yellow-500 active:scale-95 text-gray-950 text-xs font-bold px-3 py-1.5 rounded-lg transition">
+                                Costo: <span id="cost-fiat1">1,500,000</span> MXN
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Item Fiat 2: Invernadero de Alta Frecuencia -->
+                    <div class="bg-gray-950 p-4 rounded-2xl border border-gray-800 hover:border-yellow-800/40 transition duration-150 flex flex-col justify-between">
+                        <div>
+                            <div class="flex justify-between items-start mb-2">
+                                <span class="text-sm font-bold text-yellow-400">Invernadero Algorítmico</span>
+                                <span class="bg-yellow-950/60 text-yellow-400 text-[10px] px-2 py-0.5 rounded-full font-mono font-semibold">+200 PEA/seg</span>
+                            </div>
+                            <p class="text-xs text-gray-500 mb-4">Invernadero automatizado por IA que mina millones de guisantes por segundo.</p>
+                        </div>
+                        <div class="flex justify-between items-center mt-2">
+                            <span class="text-[11px] text-gray-400">Poseído: <span id="lvl-fiat2" class="font-bold text-yellow-400">0</span></span>
+                            <button onclick="buyFiatUpgrade('fiat2')" id="btn-fiat2" class="bg-yellow-600 hover:bg-yellow-500 active:scale-95 text-gray-950 text-xs font-bold px-3 py-1.5 rounded-lg transition">
+                                Costo: <span id="cost-fiat2">10,000,000</span> MXN
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Item Fiat 3: Pala de Oro macizo de Dave -->
+                    <div class="bg-gray-950 p-4 rounded-2xl border border-gray-800 hover:border-yellow-800/40 transition duration-150 flex flex-col justify-between">
+                        <div>
+                            <div class="flex justify-between items-start mb-2">
+                                <span class="text-sm font-bold text-yellow-400">Pala de Oro 24K</span>
+                                <span class="bg-yellow-950/60 text-yellow-400 text-[10px] px-2 py-0.5 rounded-full font-mono font-semibold">+1,000 PEA/seg</span>
+                            </div>
+                            <p class="text-xs text-gray-500 mb-4">La pala legendaria de Crazy Dave. Hecha con puro oro de minero. ¡Locura total de PEA!</p>
+                        </div>
+                        <div class="flex justify-between items-center mt-2">
+                            <span class="text-[11px] text-gray-400">Poseído: <span id="lvl-fiat3" class="font-bold text-yellow-400">0</span></span>
+                            <button onclick="buyFiatUpgrade('fiat3')" id="btn-fiat3" class="bg-yellow-600 hover:bg-yellow-500 active:scale-95 text-gray-950 text-xs font-bold px-3 py-1.5 rounded-lg transition">
+                                Costo: <span id="cost-fiat3">100,000,000</span> MXN
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Item Fiat 4: El Taco Cósmico Infinito (Condición de Victoria) -->
+                    <div class="bg-gray-950 p-4 rounded-2xl border border-gray-800 hover:border-yellow-800/40 transition duration-150 flex flex-col justify-between">
+                        <div>
+                            <div class="flex justify-between items-start mb-2">
+                                <span class="text-sm font-bold text-yellow-300">Taco Cósmico Infinito</span>
+                                <span class="bg-yellow-950/60 text-yellow-300 text-[10px] px-2 py-0.5 rounded-full font-mono font-semibold">Trophy Item</span>
+                            </div>
+                            <p class="text-xs text-gray-500 mb-4">El máximo trofeo de Crazy Dave. Un taco que brilla con la energía de una estrella.</p>
+                        </div>
+                        <div class="flex justify-between items-center mt-2">
+                            <span class="text-[11px] text-gray-400">Comprado: <span id="lvl-fiat4" class="font-bold text-yellow-300">No</span></span>
+                            <button onclick="buyFiatUpgrade('fiat4')" id="btn-fiat4" class="bg-yellow-600 hover:bg-yellow-500 active:scale-95 text-gray-950 text-xs font-bold px-3 py-1.5 rounded-lg transition">
+                                Costo: <span id="cost-fiat4">1,000,000,000</span> MXN
+                            </button>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+
+        </section>
+
+    </main>
+
+    <!-- Footer de Parodia -->
+    <footer class="bg-gray-950 border-t border-gray-900 py-6 text-center text-xs text-gray-600 mt-8">
+        <div class="max-w-6xl mx-auto px-4 flex flex-col gap-2">
+            <p class="font-bold text-gray-500">Aviso Legal No-Serio:</p>
+            <p class="max-w-3xl mx-auto">Peashooter Coin ($PEA) es un token recreativo ficticio de entretenimiento y no representa ningún valor real ni tiene listado comercial en blockchains reales. No puedes intercambiarlo por dinero fiduciario real ni por tacos reales, aunque Crazy Dave insista en lo contrario. ¡No intentes comprar una cortadora de césped con esto!</p>
+            <p class="mt-2 text-green-800 font-semibold">&copy; 2026 Crazy Dave's PeaSwap Inc. - Plantas vs Criptos.</p>
+        </div>
+    </footer>
+
+    <!-- Sistema de Notificaciones de Dave el Loco -->
+    <div id="dave-notif" class="fixed bottom-6 right-6 bg-green-900 border border-green-600 rounded-2xl p-4 shadow-2xl max-w-sm hidden z-40 animate-bounce">
+        <div class="flex gap-3">
+            <div class="w-10 h-10 bg-yellow-500 rounded-full flex items-center justify-center flex-shrink-0 text-xl font-bold border-2 border-white select-none">
+                🤪
+            </div>
+            <div>
+                <h4 class="font-bold text-yellow-300 text-xs">¡Dave el Loco dice!</h4>
+                <p id="dave-text" class="text-xs text-gray-200 mt-1">¡Gwabbalahhh bwahhh! ¡Ese Lanzaguisantes necesita más abono para disparar bloques!</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Lógica de la Criptomoneda Simulada -->
+    <script>
+        // Inicializar iconos de Lucide
+        lucide.createIcons();
+
+        // Estado del Juego / Billetera
+        let balance = 0;
+        let perClick = 1;
+        let autoRate = 0;
+        let totalCoinsMined = 0;
+        
+        // Dinero fiduciario simulado en caja fuerte
+        let fiatVaultBalance = 0;
+
+        // Historial de precios para dibujar en la gráfica SVG
+        let priceHistory = Array(20).fill(0.000000000001);
+        let currentPrice = 0.000000000001;
+        let phaseTime = 0; // Temporizador para el ciclo de mercado
+        let marketPhase = "pump"; // "pump" o "dump"
+        let isVictoryActive = false;
+
+        // Niveles y costos iniciales de las mejoras con PEA
+        const upgrades = {
+            abono: { level: 0, cost: 15, benefit: 1 },
+            nutriente: { level: 0, cost: 100, benefit: 1 },
+            repetidora: { level: 0, cost: 500, benefit: 8 },
+            obsidiana: { level: 0, cost: 3000, benefit: 50 }
+        };
+
+        // Niveles y costos de las mejoras con FIAT (Pesos Simulados)
+        const fiatUpgrades = {
+            fiat1: { level: 0, cost: 1500000, benefit: 10 },
+            fiat2: { level: 0, cost: 10000000, benefit: 200 },
+            fiat3: { level: 0, cost: 100000000, benefit: 1000 },
+            fiat4: { level: 0, cost: 1000000000, benefit: 0 } // Item de trofeo / Victoria
+        };
+
+        const frasesDave = {
+            pump: [
+                "¡Gwabbalahhh! ¡La bolsa de guisantes está subiendo más rápido que un globo del zombi aviador!",
+                "¡Oooooh! ¡Somos asquerosamente ricos! ¡Vende tus PEA antes del desplome!",
+                "¡Mira esa línea verde! ¡Sube hasta el tejado de mi casa!",
+                "¡El fertilizante de guisante premium está dando sus frutos financieros!"
+            ],
+            dump: [
+                "¡Aaaaaah! ¡Un Zombi con periódico acaba de aplastar el mercado de guisantes!",
+                "¡Wabby wabbo! ¡Mis ahorros de tacos se redujeron a átomos! ¡Hay que vender antes de esto!",
+                "¡Se acabó el hype! ¡Todo el jardín está vendiendo en pánico total!",
+                "¡El precio cayó más rápido que una cortadora de césped usada!"
+            ],
+            sell: [
+                "¡Yeeeehawww! ¡Pesos frescos en la caja fuerte! ¡Vamos a comprar abono elegante!",
+                "¡Gwabbalahhh bwahhh! ¡Ese sí fue un negocio digno de un loco de jardín!",
+                "¡Dinero real de mentira! ¡Hoy cenamos tacos dobles con extra de salsa!",
+                "¡Bualajajajajaa! ¡Le ganamos la jugada a Dr. Zombi!"
+            ]
+        };
+
+        // Elementos del DOM
+        const mineBtn = document.getElementById('mine-btn');
+        const sellBtn = document.getElementById('sell-btn');
+        const peaSpawn = document.getElementById('pea-spawn');
+        const peaBalanceDisp = document.getElementById('pea-balance');
+        const fiatVaultDisp = document.getElementById('fiat-vault');
+        const statSupply = document.getElementById('stat-supply');
+        const statTx = document.getElementById('stat-tx');
+        const statTrend = document.getElementById('stat-trend');
+        const headerPrice = document.getElementById('header-price');
+        const marketStatusBadge = document.getElementById('market-status-badge');
+        const estimatedFiat = document.getElementById('estimated-fiat');
+        const chartStatusText = document.getElementById('chart-status-text');
+        const chartTag = document.getElementById('chart-tag');
+        const chartPath = document.getElementById('chart-path');
+        const chartFill = document.getElementById('chart-fill');
+        const chartIndicator = document.getElementById('chart-indicator');
+        const daveNotif = document.getElementById('dave-notif');
+        const daveText = document.getElementById('dave-text');
+
+        // Pestañas
+        const tabPea = document.getElementById('tab-pea');
+        const tabFiat = document.getElementById('tab-fiat');
+        const containerPea = document.getElementById('upgrades-pea-container');
+        const containerFiat = document.getElementById('upgrades-fiat-container');
+
+        // Transacciones absurdas de PvZ
+        const transaccionesFicticias = {
+            pump: [
+                "Inversores institucionales (Girasoles) compraron 1,000,000 PEA",
+                "Dave el Loco acumuló PEA para respaldar su inventario de tacos",
+                "Seta Solar bloqueó su liquidez para causar escasez",
+                "Zombidito cometió FOMO extremo y compró PEA en el pico"
+            ],
+            dump: [
+                "Dr. Zombi vendió 5,000,000 PEA para financiar un nuevo Zombot",
+                "Zombi de la Prensa liquidó todas sus posiciones por desesperación",
+                "Nuez explotó el pool de liquidez al rodar sobre él",
+                "Peta cereza explotó y quemó el 99% del suministro de PEA"
+            ]
+        };
+
+        // Cambiar entre pestañas de mejoras
+        tabPea.addEventListener('click', () => {
+            tabPea.className = "flex-1 bg-green-950 border border-green-600/40 text-green-400 py-2 px-3 rounded-xl font-gaming text-xs hover:bg-green-900/50 transition";
+            tabFiat.className = "flex-1 bg-gray-950 border border-gray-800 text-gray-400 py-2 px-3 rounded-xl font-gaming text-xs hover:bg-yellow-950/20 hover:text-yellow-400 hover:border-yellow-600/30 transition";
+            containerPea.classList.remove('hidden');
+            containerFiat.classList.add('hidden');
+        });
+
+        tabFiat.addEventListener('click', () => {
+            tabFiat.className = "flex-1 bg-yellow-950 border border-yellow-600/40 text-yellow-400 py-2 px-3 rounded-xl font-gaming text-xs hover:bg-yellow-900/50 transition";
+            tabPea.className = "flex-1 bg-gray-950 border border-gray-800 text-gray-400 py-2 px-3 rounded-xl font-gaming text-xs hover:bg-green-950/20 hover:text-green-400 hover:border-green-600/30 transition";
+            containerPea.classList.add('hidden');
+            containerFiat.classList.remove('hidden');
+        });
+
+        // Formateador inteligente de precios (soporta centésimas ridículamente pequeñas y millones)
+        function formatPrice(price) {
+            if (price >= 1) {
+                return "$" + price.toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " MXN";
+            } else {
+                return "$" + price.toFixed(12) + " MXN";
+            }
+        }
+
+        // Formateador de números de saldo
+        function formatNumber(num) {
+            return num.toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+        }
+
+        // Simulación del Mercado Loco (Pump & Dump continuo en segundos)
+        function updateMarketPrice() {
+            phaseTime += 0.2; // Actualizaciones cada 200ms
+
+            if (marketPhase === "pump") {
+                // Sube de $0.000000000001 a $18,500,000.00 en 8 segundos (exponencial)
+                const progress = phaseTime / 8; // De 0 a 1
+                currentPrice = 0.000000000001 + Math.pow(progress, 6) * 18500000;
+                
+                if (phaseTime >= 8) {
+                    marketPhase = "dump";
+                    phaseTime = 0;
+                    triggerDaveSpeech("dump");
+                }
+            } else if (marketPhase === "dump") {
+                // Cae de millones a centésimas de centavo en 4 segundos
+                const progress = phaseTime / 4; // De 0 a 1
+                const startPrice = 18500000;
+                currentPrice = Math.max(0.000000000001, startPrice * Math.pow(1 - progress, 4));
+                
+                if (phaseTime >= 4) {
+                    marketPhase = "pump";
+                    phaseTime = 0;
+                    triggerDaveSpeech("pump");
+                }
+            }
+
+            // Añadir el nuevo precio al historial y retirar el más viejo
+            priceHistory.push(currentPrice);
+            priceHistory.shift();
+
+            // Dibujar la gráfica dinámica
+            drawChart();
+        }
+
+        // Dibujar el SVG dinámicamente según el historial
+        function drawChart() {
+            const width = 500;
+            const height = 150;
+            const paddingBottom = 15;
+            const paddingTop = 15;
+            const chartHeight = height - paddingTop - paddingBottom;
+
+            const maxVal = Math.max(...priceHistory, 0.00000000001);
+            
+            let points = [];
+            for (let i = 0; i < priceHistory.length; i++) {
+                const x = (i / (priceHistory.length - 1)) * width;
+                const normalizedVal = priceHistory[i] / maxVal;
+                const y = height - paddingBottom - (normalizedVal * chartHeight);
+                points.push(`${x},${y}`);
+            }
+
+            const dLine = "M " + points.join(" L ");
+            chartPath.setAttribute("d", dLine);
+
+            const dFill = `${dLine} L 500,${height} L 0,${height} Z`;
+            chartFill.setAttribute("d", dFill);
+
+            const lastY = height - paddingBottom - ((priceHistory[priceHistory.length - 1] / maxVal) * chartHeight);
+            chartIndicator.setAttribute("cx", "500");
+            chartIndicator.setAttribute("cy", lastY.toString());
+
+            if (marketPhase === "pump") {
+                chartPath.setAttribute("stroke", "#22c55e");
+                chartFill.setAttribute("fill", "rgba(34, 197, 94, 0.1)");
+                chartIndicator.setAttribute("fill", "#22c55e");
+                
+                marketStatusBadge.className = "text-green-400 font-bold uppercase text-xs animate-pulse-fast";
+                marketStatusBadge.textContent = "¡BOMBEO COLOSAL!";
+                statTrend.className = "font-mono text-green-400 font-bold uppercase animate-pulse";
+                statTrend.textContent = "SÚPER PUMP 🚀";
+                
+                chartStatusText.className = "text-xs text-green-500 flex items-center gap-1 mt-0.5 font-bold";
+                chartStatusText.innerHTML = `<i data-lucide="trending-up" class="w-3.5 h-3.5"></i> ¡SÚPER COMPRA! HYPE DE GUISANTES`;
+                chartTag.className = "bg-green-950/40 text-green-400 border border-green-900/50 text-[10px] px-2 py-1 rounded font-mono font-bold uppercase animate-pulse-fast";
+                chartTag.textContent = "¡A LA LUNA!";
+            } else {
+                chartPath.setAttribute("stroke", "#ef4444");
+                chartFill.setAttribute("fill", "rgba(239, 68, 68, 0.1)");
+                chartIndicator.setAttribute("fill", "#ef4444");
+                
+                marketStatusBadge.className = "text-red-500 font-bold uppercase text-xs animate-pulse-fast";
+                marketStatusBadge.textContent = "¡CRASH BRUTAL!";
+                statTrend.className = "font-mono text-red-500 font-bold uppercase animate-pulse";
+                statTrend.textContent = "RUGPULL / CAÍDA 📉";
+                
+                chartStatusText.className = "text-xs text-red-500 flex items-center gap-1 mt-0.5 font-bold";
+                chartStatusText.innerHTML = `<i data-lucide="trending-down" class="w-3.5 h-3.5"></i> ¡ESTAFA! ALIENÍGENAS VENDIENDO`;
+                chartTag.className = "bg-red-950/40 text-red-400 border border-red-900/50 text-[10px] px-2 py-1 rounded font-mono font-bold uppercase animate-pulse-fast";
+                chartTag.textContent = "¡CRASH CRÍTICO!";
+            }
+            lucide.createIcons();
+        }
+
+        // Actualizar vistas del juego
+        function updateUI() {
+            // Balances
+            peaBalanceDisp.textContent = formatNumber(balance);
+            fiatVaultDisp.textContent = formatPrice(fiatVaultBalance);
+            statSupply.textContent = formatNumber(1000000 + totalCoinsMined) + " $PEA";
+            
+            // Precio dinámico en la UI
+            headerPrice.textContent = formatPrice(currentPrice);
+            
+            // Valor dinámico estimado de la billetera en MXN
+            const valEstimado = balance * currentPrice;
+            estimatedFiat.textContent = formatPrice(valEstimado);
+
+            // Actualizar botones de tienda con $PEA
+            for (let key in upgrades) {
+                document.getElementById(`lvl-${key}`).textContent = upgrades[key].level;
+                document.getElementById(`cost-${key}`).textContent = upgrades[key].cost;
+                
+                const btn = document.getElementById(`btn-${key}`);
+                if (balance >= upgrades[key].cost) {
+                    btn.classList.remove('bg-gray-800', 'cursor-not-allowed', 'opacity-50');
+                    btn.classList.add('bg-green-600', 'hover:bg-green-500');
+                    if(key === 'obsidiana') {
+                        btn.classList.remove('bg-green-600', 'hover:bg-green-500');
+                        btn.classList.add('bg-purple-600', 'hover:bg-purple-500');
+                    }
+                    btn.disabled = false;
+                } else {
+                    btn.classList.add('bg-gray-800', 'cursor-not-allowed', 'opacity-50');
+                    btn.classList.remove('bg-green-600', 'hover:bg-green-500', 'bg-purple-600', 'hover:bg-purple-500');
+                    btn.disabled = true;
+                }
+            }
+
+            // Actualizar botones de tienda con FIAT (Pesos Simulados)
+            for (let key in fiatUpgrades) {
+                const up = fiatUpgrades[key];
+                const btn = document.getElementById(`btn-${key}`);
+                
+                if (key === 'fiat4') {
+                    document.getElementById(`lvl-${key}`).textContent = up.level > 0 ? "¡Sí!" : "No";
+                } else {
+                    document.getElementById(`lvl-${key}`).textContent = up.level;
+                }
+                
+                document.getElementById(`cost-${key}`).textContent = up.cost.toLocaleString('es-MX');
+
+                if (fiatVaultBalance >= up.cost) {
+                    btn.classList.remove('bg-gray-800', 'cursor-not-allowed', 'opacity-50');
+                    btn.classList.add('bg-yellow-500', 'hover:bg-yellow-400');
+                    btn.disabled = false;
+                    
+                    // Si ya se compró el trofeo final, lo dejamos desactivado y en estado "Comprado"
+                    if (key === 'fiat4' && up.level > 0) {
+                        btn.classList.add('bg-gray-800', 'cursor-not-allowed', 'opacity-50');
+                        btn.classList.remove('bg-yellow-500', 'hover:bg-yellow-400');
+                        btn.disabled = true;
+                    }
+                } else {
+                    btn.classList.add('bg-gray-800', 'cursor-not-allowed', 'opacity-50');
+                    btn.classList.remove('bg-yellow-500', 'hover:bg-yellow-400');
+                    btn.disabled = true;
+                }
+            }
+        }
+
+        // Animación al hacer clic (Disparar Guisante)
+        function shootPea() {
+            const pea = document.createElement('div');
+            pea.className = 'pea-bullet w-6 h-6';
+            
+            const randomY = (Math.random() - 0.5) * 20;
+            pea.style.top = `${randomY}px`;
+            
+            peaSpawn.appendChild(pea);
+
+            setTimeout(() => {
+                pea.remove();
+            }, 500);
+        }
+
+        // Mostrar ganancia de PEA flotando al hacer click
+        function spawnFloatingClickText(amount) {
+            const container = document.getElementById('pea-spawn');
+            const element = document.createElement('div');
+            element.className = 'floating-profit text-sm font-gaming text-green-400';
+            element.textContent = `+${amount} PEA`;
+            
+            element.style.left = "40px";
+            element.style.top = "-20px";
+            
+            container.appendChild(element);
+            
+            setTimeout(() => {
+                element.remove();
+            }, 800);
+        }
+
+        // Minar manualmente al presionar el Lanzaguisantes
+        mineBtn.addEventListener('click', () => {
+            balance += perClick;
+            totalCoinsMined += perClick;
+            shootPea();
+            spawnFloatingClickText(perClick);
+            updateUI();
+
+            const mouth = document.getElementById('mouth-path');
+            mouth.setAttribute('d', 'M 65 37 Q 75 35 78 43 Q 75 50 65 45 Z');
+            setTimeout(() => {
+                mouth.setAttribute('d', 'M 65 35 Q 85 30 88 43 Q 85 55 65 48 Z');
+            }, 100);
+        });
+
+        // BOTÓN VENDER
+        sellBtn.addEventListener('click', () => {
+            if (balance <= 0) return;
+
+            // Calcular ganancia del trato
+            const profit = balance * currentPrice;
+
+            // Añadir dinero a la caja fuerte de Dave
+            fiatVaultBalance += profit;
+            
+            // Crear el cartel de texto flotante de ganancias
+            spawnFloatingText(profit);
+
+            // Reiniciar balance de PEA
+            balance = 0;
+            updateUI();
+
+            // Reacción humorística de Dave
+            if (profit > 1000) {
+                triggerDaveSpeech("sell");
+            }
+        });
+
+        // Función para mostrar el texto flotante de los pesos ganados
+        function spawnFloatingText(amount) {
+            const container = document.getElementById('sell-container');
+            const element = document.createElement('div');
+            element.className = 'floating-profit text-lg font-gaming text-yellow-400 w-full text-center';
+            
+            let formattedValue = amount >= 1 ? 
+                `+ $${amount.toLocaleString('es-MX', {maximumFractionDigits:2})} MXN 💰` : 
+                `+ $${amount.toFixed(8)} MXN 🥬`;
+
+            element.textContent = formattedValue;
+            element.style.top = "-40px";
+
+            container.appendChild(element);
+
+            setTimeout(() => {
+                element.remove();
+            }, 1200);
+        }
+
+        // Comprar Mejoras de PEA
+        function buyUpgrade(type) {
+            const up = upgrades[type];
+            if (balance >= up.cost) {
+                balance -= up.cost;
+                up.level++;
+                
+                if (type === 'abono') {
+                    perClick += up.benefit;
+                } else {
+                    autoRate += up.benefit;
+                }
+
+                up.cost = Math.round(up.cost * 1.5);
+                updateUI();
+                triggerDaveSpeech();
+            }
+        }
+
+        // Comprar Mejoras de FIAT (Pesos Simulados)
+        function buyFiatUpgrade(type) {
+            const up = fiatUpgrades[type];
+            if (fiatVaultBalance >= up.cost) {
+                // Condición de Victoria: El Taco Cósmico
+                if (type === 'fiat4') {
+                    if (up.level === 0) {
+                        fiatVaultBalance -= up.cost;
+                        up.level = 1;
+                        triggerVictory();
+                        updateUI();
+                    }
+                    return;
+                }
+
+                fiatVaultBalance -= up.cost;
+                up.level++;
+                
+                if (type === 'fiat1') {
+                    perClick += up.benefit;
+                } else {
+                    autoRate += up.benefit;
+                }
+
+                // Aumentar costo
+                up.cost = Math.round(up.cost * 1.8);
+                
+                updateUI();
+                
+                // Dave celebra la compra premium
+                if (daveNotif.classList.contains('hidden')) {
+                    daveText.textContent = "¡Wabby Wabbo! ¡Has desbloqueado tecnología dorada para el jardín! 🤪👑";
+                    daveNotif.classList.remove('hidden');
+                    setTimeout(() => daveNotif.classList.add('hidden'), 4000);
+                }
+            }
+        }
+
+        // Activar la pantalla de Victoria
+        function triggerVictory() {
+            isVictoryActive = true;
+            const screen = document.getElementById('victory-screen');
+            screen.classList.remove('hidden');
+            
+            // Iniciar lluvia de guisantes/confeti
+            const container = document.getElementById('victory-confetti-container');
+            container.innerHTML = '';
+            
+            for (let i = 0; i < 80; i++) {
+                const conf = document.createElement('div');
+                conf.className = 'confetti';
+                
+                // Variedad de tamaños y colores de guisantes
+                const size = Math.random() * 15 + 8;
+                conf.style.width = `${size}px`;
+                conf.style.height = `${size}px`;
+                conf.style.backgroundColor = Math.random() > 0.5 ? '#22c55e' : '#eab308';
+                conf.style.borderRadius = '50%';
+                conf.style.border = '2px solid rgba(0,0,0,0.2)';
+                
+                // Posiciones aleatorias
+                conf.style.left = `${Math.random() * 100}vw`;
+                conf.style.animationDuration = `${Math.random() * 3 + 2}s`;
+                conf.style.animationDelay = `${Math.random() * 5}s`;
+                
+                container.appendChild(conf);
+            }
+        }
+
+        function closeVictory() {
+            document.getElementById('victory-screen').classList.add('hidden');
+            isVictoryActive = false;
+        }
+
+        // Loop automático para ingresos pasivos
+        setInterval(() => {
+            if (autoRate > 0) {
+                balance += autoRate / 10; 
+                totalCoinsMined += autoRate / 10;
+                updateUI();
+            }
+        }, 100);
+
+        // Disparo cosmético automático si hay velocidad automática
+        setInterval(() => {
+            if (autoRate > 0 && !isVictoryActive) {
+                shootPea();
+            }
+        }, 1200);
+
+        // Loop del mercado de alta velocidad (Actualiza precios cada 200ms)
+        setInterval(() => {
+            updateMarketPrice();
+            updateUI();
+        }, 200);
+
+        // Simulador de Transacciones locas según la tendencia del mercado
+        setInterval(() => {
+            const txPool = transaccionesFicticias[marketPhase];
+            const randomTx = txPool[Math.floor(Math.random() * txPool.length)];
+            const randomAmount = formatNumber(Math.floor(Math.random() * 50000) + 1);
+            statTx.textContent = `${randomTx} (${randomAmount} PEA)`;
+        }, 3000);
+
+        // Sistema de notificaciones de Dave el Loco adaptado a la volatilidad y venta
+        function triggerDaveSpeech(forcedPhase) {
+            if (daveNotif.classList.contains('hidden') && !isVictoryActive) {
+                const phaseToUse = forcedPhase || marketPhase;
+                const pool = frasesDave[phaseToUse];
+                const frase = pool[Math.floor(Math.random() * pool.length)];
+                
+                daveText.textContent = frase;
+                daveNotif.classList.remove('hidden');
+                
+                setTimeout(() => {
+                    daveNotif.classList.add('hidden');
+                }, 4000);
+            }
+        }
+
+        // Carga inicial
+        updateUI();
+    </script>
+</body>
+</html>
